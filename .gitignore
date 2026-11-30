@@ -1,1 +1,10 @@
 .vscode/
+introduction/*
+!introduction/*.c
+!introduction/*.java
+!introduction/notes.md
+
+*.exe
+*.obj
+*.pdb
+*.ilk

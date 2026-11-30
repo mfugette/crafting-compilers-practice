@@ -29,19 +29,19 @@ int main()
     head->next->next->next = new_node("D");
     head->next->next->next->prev = head->next->next;
 
+    Node *temp = head;
     printf("Before inserts: \n");
-    print_list(head);
+    print_list(temp);
 
-    head = insert_at_start(head, "X");
-
+    Node *temp_start = temp;
+    temp_start = insert_at_start(temp, "X");
     printf("Insert at start: \n");
-    print_list(head);
+    print_list(temp_start);
 
-    head = insert_at_end(head, "Y");
-
-    // TODO: Figure out how to print the whole list, not just the tail.
+    Node *temp_end = temp;
+    temp_end = insert_at_end(temp, "Y");
     printf("Insert at end: \n");
-    print_list(head);
+    print_list(temp_end);
 
     return 0;
 }
@@ -59,9 +59,10 @@ Node *insert_at_start(Node *head, char value[])
 Node *insert_at_end(Node *head, char value[])
 {
     Node *tail = new_node(value);
+    // Node return_value;
 
     struct Node *temp = head;
-    print_list(temp);
+    // print_list(temp);
 
     while (temp != NULL)
     {
@@ -69,11 +70,13 @@ Node *insert_at_end(Node *head, char value[])
         {
             temp->next = tail;
             temp->next->prev = temp->next;
-            return temp;
+            break;
+            // return temp;
         }
         temp = temp->next;
     }
-
+    printf("Tail: %s\n", tail->data);
+    // print_list("Tail: %s\n",tail);
     return tail;
 }
 

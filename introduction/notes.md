@@ -76,3 +76,107 @@ p = &i; // always assign p before use
   ```
 
 - As long as `p` points to `i`, `*p` is an alias for `i`; changing one's value changes the other's as well.
+
+### Working Through a Doubly Linked List
+
+- First, let's define what a Node is:
+```
+typedef struct Node
+{
+    char data[1];
+    struct Node *next;
+    struct Node *prev;
+} Node;
+```
+
+- After that, how to create a new Node:
+```
+Node *new_node(char value[])
+{
+    Node *new_node = malloc(sizeof(Node));
+    if (new_node == NULL)
+    {
+        printf("Error: malloc failed in new_node()");
+        exit(EXIT_FAILURE);
+    }
+    strcpy(new_node->data, value);
+    new_node->next = NULL;
+    new_node->prev = NULL;
+    return new_node;
+}
+```
+- And how to print it:
+```
+void print_list(Node *head)
+{
+    struct Node *temp = head;
+    while (temp != NULL)
+    {
+        printf(temp->data);
+        temp->next != NULL
+            ? printf(" <-> ")
+            : printf("\n");
+        temp = temp->next;
+    }
+}
+```
+
+- Now that we know what a Node is and how to create one, let's begin by first building our doubly linked list:
+```
+// Creating the first Node
+Node *head = new_node("A"); // Points to the memory address of our first node, 'head'.
+```
+```
+// Linking the second Node
+head->next = new_node("B");
+head->next->prev = head;
+```
+
+- In a JSON-esque format, this is what both `*head` and `head` itself currently look like:
+```
+*head = {
+    data: "A",
+    next: *{
+        data: "B",
+        next: *{NULL}, // Memory not yet allocated.
+        prev: *head    // When printed, would return "A <-> B".
+    },
+    prev: *{NULL}
+}
+head = 0x001 // The fake memory address I'm using for this example.
+```
+
+- Let's go even further:
+```
+// Linking the third Node to the second Node
+head->next->next = new_node("C");
+head->next->next->prev = head->next;
+```
+
+- By this point a pattern is emerging. We can see that with each successive node, the entire chain of previous links is contained within the current Node's `prev` variable, with `next` pointing to the upcoming Node in the sequence.
+- Under the hood, we now have this:
+```
+*head = {
+    data: "A",
+    next: *{
+        data: "B",
+        next: *{
+            data: "C",
+            next: *{NULL},
+            prev: head->next
+        }, // This itself is head->next
+        prev: (insert head here)
+    },
+    prev: *{NULL}
+}
+head = 0x001 // The fake memory address I'm using for this example.
+```
+
+- One more time (for now):
+```
+head->next->next->next = new_node("D");
+head->next->next->next->prev = head->next->next;
+```
+
+- TODO: `Node *insert_at_end(Node *head, char value[])` is broken currently; I never enter `if(temp->next == NULL) {...}`. Fix later.
+

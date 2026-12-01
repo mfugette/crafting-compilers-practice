@@ -80,7 +80,7 @@ p = &i; // always assign p before use
 ### Working Through a Doubly Linked List
 
 - First, let's define what a Node is:
-```
+```c
 typedef struct Node
 {
     char data[1];
@@ -90,7 +90,7 @@ typedef struct Node
 ```
 
 - After that, how to create a new Node:
-```
+```c
 Node *new_node(char value[])
 {
     Node *new_node = malloc(sizeof(Node));
@@ -106,7 +106,7 @@ Node *new_node(char value[])
 }
 ```
 - And how to print it:
-```
+```c
 void print_list(Node *head)
 {
     struct Node *temp = head;
@@ -122,11 +122,11 @@ void print_list(Node *head)
 ```
 
 - Now that we know what a Node is and how to create one, let's begin by first building our doubly linked list:
-```
+```c
 // Creating the first Node
 Node *head = new_node("A"); // Points to the memory address of our first node, 'head'.
 ```
-```
+```c
 // Linking the second Node
 head->next = new_node("B");
 head->next->prev = head;
@@ -147,7 +147,7 @@ head = 0x001 // The fake memory address I'm using for this example.
 ```
 
 - Let's go even further:
-```
+```c
 // Linking the third Node to the second Node
 head->next->next = new_node("C");
 head->next->next->prev = head->next;
@@ -173,7 +173,7 @@ head = 0x001 // The fake memory address I'm using for this example.
 ```
 
 - One more time (for now):
-```
+```c
 head->next->next->next = new_node("D");
 head->next->next->next->prev = head->next->next;
 ```

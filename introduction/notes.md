@@ -78,105 +78,175 @@ p = &i; // always assign p before use
 - As long as `p` points to `i`, `*p` is an alias for `i`; changing one's value changes the other's as well.
 
 ### Working Through a Doubly Linked List
-
-- First, let's define what a Node is:
+ 
+The challenge asks for a doubly linked list of *heap-allocated strings*, so each node owns its own copy of its string on the heap.
+ 
+#### Defining a Node
+ 
 ```c
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+ 
 typedef struct Node
 {
-    char data[1];
+    char *data; // points to a heap-allocated string
     struct Node *next;
     struct Node *prev;
 } Node;
 ```
-
-- After that, how to create a new Node:
+ 
+> I originally had `char data[1]` here. That only has room for the `'\0'` terminator, so copying even `"A"` into it (two bytes: `'A'` + `'\0'`) overflowed the array. It only seemed to work because the padding the compiler adds before `next` absorbed the extra byte.
+ 
+#### Creating a Node
+ 
+Two allocations: one for the node itself, and one for its string.
+ 
 ```c
 Node *new_node(char value[])
 {
-    Node *new_node = malloc(sizeof(Node));
-    if (new_node == NULL)
+    Node *node = malloc(sizeof(Node));
+    char *data = malloc(strlen(value) + 1); // +1 for the '\0'
+    if (node == NULL || data == NULL)
     {
-        printf("Error: malloc failed in new_node()");
+        fprintf(stderr, "Error: malloc failed in new_node()\n");
         exit(EXIT_FAILURE);
     }
-    strcpy(new_node->data, value);
-    new_node->next = NULL;
-    new_node->prev = NULL;
-    return new_node;
+    strcpy(data, value);
+    node->data = data;
+    node->next = NULL;
+    node->prev = NULL;
+    return node;
 }
 ```
-- And how to print it:
+ 
+#### Printing the List
+ 
 ```c
 void print_list(Node *head)
 {
-    struct Node *temp = head;
+    Node *temp = head;
     while (temp != NULL)
     {
-        printf(temp->data);
-        temp->next != NULL
-            ? printf(" <-> ")
-            : printf("\n");
+        printf("%s", temp->data);
+        printf(temp->next != NULL ? " <-> " : "\n");
         temp = temp->next;
     }
 }
 ```
-
-- Now that we know what a Node is and how to create one, let's begin by first building our doubly linked list:
+ 
+> Always print data through `"%s"`. Passing it straight in as `printf(temp->data)` makes it the format string, so any `%` in the data gets read as a format specifier.
+ 
+#### Building the List
+ 
+Now that we know what a Node is and how to create one, let's begin building our doubly linked list:
+ 
 ```c
 // Creating the first Node
-Node *head = new_node("A"); // Points to the memory address of our first node, 'head'.
+Node *head = new_node("A"); // head holds the memory address of our first node
 ```
+ 
 ```c
 // Linking the second Node
 head->next = new_node("B");
 head->next->prev = head;
 ```
-
-- In a JSON-esque format, this is what both `*head` and `head` itself currently look like:
+ 
+Here's what memory looks like now, in a JSON-esque format with fake addresses:
+ 
+```c
+head = 0x001
+ 
+0x001: { data: "A", prev: NULL,  next: 0x002 }
+0x002: { data: "B", prev: 0x001, next: NULL  }
 ```
-*head = {
-    data: "A",
-    next: *{
-        data: "B",
-        next: *{NULL}, // Memory not yet allocated.
-        prev: *head    // When printed, would return "A <-> B".
-    },
-    prev: *{NULL}
-}
-head = 0x001 // The fake memory address I'm using for this example.
-```
-
-- Let's go even further:
+ 
+(`data` is also a pointer to its own string on the heap; I'm showing the string itself for readability.)
+ 
+> I first drew this nested, with each node written *inside* the previous node's `next`. That's misleading: nodes don't live inside each other. Each one is its own `malloc`'d block, and `next`/`prev` just hold addresses. The nested drawing also falls apart the moment you expand `prev` the same way, because A → B → A → B → … never ends.
+ 
+Let's go even further:
+ 
 ```c
 // Linking the third Node to the second Node
 head->next->next = new_node("C");
 head->next->next->prev = head->next;
 ```
-
-- By this point a pattern is emerging. We can see that with each successive node, the entire chain of previous links is contained within the current Node's `prev` variable, with `next` pointing to the upcoming Node in the sequence.
-- Under the hood, we now have this:
-```
-*head = {
-    data: "A",
-    next: *{
-        data: "B",
-        next: *{
-            data: "C",
-            next: *{NULL},
-            prev: head->next
-        }, // This itself is head->next
-        prev: (insert head here)
-    },
-    prev: *{NULL}
-}
-head = 0x001 // The fake memory address I'm using for this example.
-```
-
-- One more time (for now):
+ 
 ```c
+head = 0x001
+ 
+0x001: { data: "A", prev: NULL,  next: 0x002 }
+0x002: { data: "B", prev: 0x001, next: 0x003 }
+0x003: { data: "C", prev: 0x002, next: NULL  }
+```
+ 
+By this point a pattern is emerging: each node only knows about its immediate neighbors. `next` holds the address of the node after it, `prev` holds the address of the node before it, and that's all. The rest of the chain isn't stored in either one; it's reachable by following those pointers one hop at a time.
+ 
+One more time (for now):
+ 
+```c
+// Linking the fourth Node to the third Node
 head->next->next->next = new_node("D");
 head->next->next->next->prev = head->next->next;
 ```
-
-- TODO: `Node *insert_at_end(Node *head, char value[])` is broken currently; I never enter `if(temp->next == NULL) {...}`. Fix later.
-
+ 
+```c
+head = 0x001
+ 
+0x001: { data: "A", prev: NULL,  next: 0x002 }
+0x002: { data: "B", prev: 0x001, next: 0x003 }
+0x003: { data: "C", prev: 0x002, next: 0x004 }
+0x004: { data: "D", prev: 0x003, next: NULL  }
+```
+ 
+We now have a doubly linked list containing four Nodes:
+ 
+```
+A <-> B <-> C <-> D
+```
+ 
+#### Inserting at the Start
+ 
+Inserting at the start of the list is a fairly straightforward concept. First, we create a function that takes the list and the value of the new Node:
+ 
+```c
+Node *insert_at_start(Node *head, char value[]);
+```
+ 
+Then, create the new node:
+ 
+```c
+Node *n = new_node(value);
+```
+ 
+Point `n`'s `next` to the current head, and the current head's `prev` back to `n`. If the list is empty, `head` is `NULL` and there's no `prev` to set, so check first:
+ 
+```c
+n->next = head;
+if (head != NULL)
+    head->prev = n;
+```
+ 
+> My first version had `n->next->prev = n->next;`. Since `n->next` *is* `head`, that set `head->prev = head`, a node pointing back at itself, instead of at `n`.
+ 
+Finally, returning `n` concludes the function:
+ 
+```c
+Node *insert_at_start(Node *head, char value[])
+{
+    Node *n = new_node(value);
+ 
+    n->next = head;
+    if (head != NULL)
+        head->prev = n;
+ 
+    return n;
+}
+```
+ 
+Since `n` is the new head, the caller has to reassign `head` with what comes back:
+ 
+```c
+head = insert_at_start(head, "Z"); // Z <-> A <-> B <-> C <-> D
+```
